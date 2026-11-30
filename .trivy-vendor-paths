@@ -1,0 +1,9 @@
+# Tautulli's own source tree inside the image, including the Python libraries
+# it vendors in lib/. Vulnerabilities in these are fixed only by a new
+# Tautulli release, so the scan gate skips them. They are still scanned and
+# reported (run summary, report artifact, Security tab, vuln attestation).
+# Everything this repository adds (Alpine packages, the /opt/venv Python
+# packages) is gated. One Trivy --skip-dirs pattern per line.
+
+/app/tautulli
+/app/tautulli/**
