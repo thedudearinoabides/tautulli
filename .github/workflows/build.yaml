@@ -406,3 +406,20 @@ jobs:
         env:
           DIGEST: ${{ steps.manifest.outputs.digest }}
         run: cosign sign --yes --recursive "${IMAGE}@${DIGEST}"
+
+      # The signatures must verify the way the README tells users to check
+      # them: issued to this repository's build workflow on main.
+      - name: Verify signatures and vulnerability attestations
+        env:
+          DIGEST: ${{ steps.manifest.outputs.digest }}
+          ID: ^${{ github.server_url }}/${{ github.repository }}/\.github/workflows/build\.yaml@refs/heads/main$
+        run: |
+          set -euo pipefail
+          oidc=https://token.actions.githubusercontent.com
+          cosign verify --certificate-identity-regexp "$ID" --certificate-oidc-issuer "$oidc" "${IMAGE}@${DIGEST}" >/dev/null
+          for d in $(docker buildx imagetools inspect --raw "${IMAGE}@${DIGEST}" | jq -r '.manifests[].digest'); do
+            cosign verify --certificate-identity-regexp "$ID" --certificate-oidc-issuer "$oidc" "${IMAGE}@${d}" >/dev/null
+            cosign verify-attestation --type vuln --certificate-identity-regexp "$ID" --certificate-oidc-issuer "$oidc" "${IMAGE}@${d}" >/dev/null
+            echo "verified ${d}"
+          done
+          echo "Signatures and vulnerability attestations verified for the manifest and both architectures." >> "$GITHUB_STEP_SUMMARY"

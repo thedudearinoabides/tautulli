@@ -81,7 +81,7 @@ SBOM attestation (GitHub artifact attestations):
 
 ```sh
 gh attestation verify oci://ghcr.io/thedudearinoabides/tautulli:latest \
-  --owner thedudearinoabides --predicate-type https://spdx.dev/Document/v2.3
+  --repo thedudearinoabides/tautulli --predicate-type https://spdx.dev/Document/v2.3
 ```
 
 Upstream release the image was built from:
