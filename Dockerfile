@@ -20,6 +20,8 @@ FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0
 # the build cache and each build picks up Alpine's latest security fixes.
 # The Python standard library parts removed are ones a headless server never
 # uses (pip bootstrap, IDLE, Tk, turtle, the test suite, pydoc topics).
+# Byte-compiled caches (pyc) are left out to keep the image small. Only
+# three accounts remain (root, nobody, tautulli), none with a login shell.
 # The tautulli account (65532) is only the default; any UID/GID works with
 # --user. /config/DOCKER tells Tautulli when no volume is mounted over
 # /config, so it can warn that the data is not persistent.
@@ -31,7 +33,7 @@ RUN echo "apk refresh ${APK_REFRESH}" >/dev/null \
  && apk add --no-cache --initdb --root /rootfs \
       --keys-dir /etc/apk/keys --repositories-file /etc/apk/repositories \
       alpine-baselayout-data alpine-release busybox ca-certificates-bundle \
-      musl python3 tzdata \
+      musl python3 tzdata '!pyc' \
  && apk upgrade --no-cache --root /rootfs \
       --keys-dir /etc/apk/keys --repositories-file /etc/apk/repositories \
  && rm -rf /rootfs/var/cache/apk /rootfs/etc/apk/cache \
@@ -39,8 +41,10 @@ RUN echo "apk refresh ${APK_REFRESH}" >/dev/null \
       rm -rf /rootfs/usr/lib/python3.*/"$d"; \
     done \
  && find /rootfs -name '__pycache__' -prune -exec rm -rf {} + \
- && echo 'tautulli:x:65532:65532:tautulli:/config:/sbin/nologin' >> /rootfs/etc/passwd \
- && echo 'tautulli:x:65532:' >> /rootfs/etc/group \
+ && printf '%s\n' 'root:x:0:0:root:/root:/sbin/nologin' \
+      'nobody:x:65534:65534:nobody:/:/sbin/nologin' \
+      'tautulli:x:65532:65532:tautulli:/config:/sbin/nologin' > /rootfs/etc/passwd \
+ && printf '%s\n' 'root:x:0:' 'nobody:x:65534:' 'tautulli:x:65532:' > /rootfs/etc/group \
  && mkdir -p /rootfs/config /rootfs/tmp \
  && touch /rootfs/config/DOCKER \
  && chown -R 65532:65532 /rootfs/config \
