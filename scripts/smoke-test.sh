@@ -93,9 +93,9 @@ size="$(docker image inspect -f '{{.Size}}' "$image")"
   x "ls /opt/venv/lib/python3*/site-packages | grep dist-info"
   echo '```'; echo "</details>"
   echo "<details><summary>Disk use</summary>"; echo; echo '```'
-  for d in /usr/lib /usr/lib/python3* /usr/share /opt/venv /app/tautulli /app/tautulli/lib /app/tautulli/data; do
-    x "du -sh $d"
-  done
+  # One du per directory, run inside the container, so shared paths are not
+  # left out of later totals.
+  x "for d in /usr/lib /usr/lib/python3.* /usr/share /opt/venv /app/tautulli /app/tautulli/lib /app/tautulli/data; do du -sh \"\$d\"; done"
   echo '```'; echo "</details>"
   echo "<details><summary>Files written to /config</summary>"; echo; echo '```'
   x "find /config -maxdepth 2 | sort"
